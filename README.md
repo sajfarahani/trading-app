@@ -6,6 +6,10 @@ through **Alpaca**. Built from the *Retail Algorithmic Trading App Blueprint*.
 [`SPEC.md`](SPEC.md) is the authoritative specification and
 [`DEPLOY.md`](DEPLOY.md) the runbook.
 
+**New here? Start with [`docs/GUIDE.md`](docs/GUIDE.md)**: how it works in plain
+English, a step-by-step walkthrough from your laptop to live trading, and the
+productionisation checklist.
+
 > Paper first. Nothing here is financial advice, and backtests are not live
 > results. Run the 60–90 day paper soak before funding a live account.
 
