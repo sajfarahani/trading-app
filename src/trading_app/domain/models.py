@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
@@ -348,7 +348,7 @@ class FillRecord:
 
     @property
     def gross_usd(self) -> Decimal:
-        return (self.filled_qty * self.filled_avg_price).quantize(Decimal("0.01"))
+        return (self.filled_qty * self.filled_avg_price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 @dataclass(frozen=True, slots=True)
