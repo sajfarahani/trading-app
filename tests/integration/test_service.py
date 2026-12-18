@@ -324,6 +324,15 @@ def test_daily_health_snapshot_and_hwm(aws: Aws) -> None:
     assert snap["equity_usd"] == broker.equity()
 
 
+def test_first_health_check_after_funding_does_not_trip(aws: Aws) -> None:
+    svc, broker, _ = make_service(aws, now=HEALTH_TIME)
+    broker.activities = [AccountActivity("d1", "CSD", date(2026, 11, 2), broker.equity())]  # initial funding
+    result = svc.daily_health()
+    assert D(result["drawdown"]) == 0
+    assert result["high_water_mark"] == str(broker.equity())
+    assert aws.ssm.get_kill_switch() == "OFF"
+
+
 def test_withdrawal_does_not_trip_drawdown(aws: Aws) -> None:
     svc, broker, _ = make_service(aws, now=HEALTH_TIME)
     svc.daily_health()

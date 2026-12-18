@@ -248,8 +248,11 @@ class TradingService:
             if activity.is_external_cash_flow and self.store.mark_ledgered("FLOW", activity.activity_id):
                 flows += activity.net_amount
 
-        prev_hwm = state.high_water_mark_usd if state else account.equity
-        hwm = gates.roll_high_water_mark(prev_hwm, account.equity, flows)
+        if state is None:
+            # First run: current equity already includes any earlier deposits.
+            hwm = account.equity
+        else:
+            hwm = gates.roll_high_water_mark(state.high_water_mark_usd, account.equity, flows)
         dd = gates.drawdown(account.equity, hwm)
         self.store.put_system_state(
             SystemState(

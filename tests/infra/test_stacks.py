@@ -203,3 +203,17 @@ def test_live_stack_has_termination_protection(tmp_path: Path) -> None:
     live = app.node.find_child("TradingAppLiveStack")
     assert isinstance(live, cdk.Stack)
     assert live.termination_protection is True
+
+
+@pytest.mark.parametrize(
+    ("stack", "env"), [("TradingAppPaperStack", "paper"), ("TradingAppLiveStack", "live")]
+)
+def test_runner_can_only_write_the_kill_switch(templates: Templates, stack: str, env: str) -> None:
+    statements = [
+        st
+        for policy in resources(templates[stack], "AWS::IAM::Policy").values()
+        for st in policy["Properties"]["PolicyDocument"]["Statement"]
+    ]
+    puts = [st for st in statements if "ssm:PutParameter" in json.dumps(st["Action"])]
+    assert len(puts) == 1
+    assert json.dumps(puts[0]["Resource"]).endswith(f'parameter/{env}/trading-app/config/kill_switch"]]}}')

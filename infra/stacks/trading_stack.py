@@ -155,10 +155,23 @@ class TradingStack(Stack):
         topic.grant_publish(fn)
         fn.add_to_role_policy(
             iam.PolicyStatement(
-                actions=["ssm:GetParameter", "ssm:GetParameters", "ssm:PutParameter"],
+                actions=["ssm:GetParameter", "ssm:GetParameters"],
                 resources=[
                     self.format_arn(
                         service="ssm", resource="parameter", resource_name=f"{env_name}/trading-app/*"
+                    )
+                ],
+            )
+        )
+        # The runner may only ever HALT itself; it can never write keys or the `armed` flag.
+        fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:PutParameter"],
+                resources=[
+                    self.format_arn(
+                        service="ssm",
+                        resource="parameter",
+                        resource_name=f"{env_name}/trading-app/config/kill_switch",
                     )
                 ],
             )
