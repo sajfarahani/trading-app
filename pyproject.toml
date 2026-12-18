@@ -69,6 +69,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["infra"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["ignore::DeprecationWarning:jsii.*", "ignore::DeprecationWarning:typeguard.*"]
 

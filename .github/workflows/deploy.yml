@@ -1,0 +1,86 @@
+name: Deploy
+
+# Paper deploys automatically from main. Live deploys only by manual dispatch,
+# inside the `prod-live` GitHub Environment (configure required reviewers).
+# No AWS keys are stored: both jobs use GitHub OIDC role assumption.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Stack to deploy"
+        type: choice
+        options: [paper, live]
+        default: paper
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy-paper:
+    needs: ci
+    if: github.event_name == 'push' || inputs.target == 'paper'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: uv sync --group infra --frozen
+      - run: ./scripts/build_lambda.sh
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-deploy-paper-role
+          aws-region: us-east-1
+      - name: cdk deploy TradingAppPaperStack
+        working-directory: infra
+        run: >
+          npx -y aws-cdk@2 deploy TradingAppPaperStack
+          --require-approval never
+          -c alert_email=${{ vars.ALERT_EMAIL }}
+
+  deploy-live:
+    needs: ci
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'live' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: prod-live
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: uv sync --group infra --frozen
+      - run: ./scripts/build_lambda.sh
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-deploy-live-role
+          aws-region: us-east-1
+      - name: cdk deploy TradingAppLiveStack
+        working-directory: infra
+        run: >
+          npx -y aws-cdk@2 deploy TradingAppLiveStack
+          --require-approval never
+          -c alert_email=${{ vars.ALERT_EMAIL }}

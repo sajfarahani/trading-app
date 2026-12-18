@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call: # deploy.yml runs this before every deploy (including pushes to main)
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: lint, types, tests, cdk synth
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --all-groups --frozen
+
+      - name: Ruff
+        run: |
+          uv run ruff check src tests infra
+          uv run ruff format --check src tests infra
+
+      - name: Mypy (strict)
+        run: uv run mypy src infra tests
+
+      - name: Pytest (offline)
+        run: uv run pytest -q --cov --cov-report=term-missing:skip-covered
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Lambda bundle (ARM64)
+        run: ./scripts/build_lambda.sh
+
+      - name: CDK synth (Paper, Live, OIDC)
+        working-directory: infra
+        run: npx -y aws-cdk@2 synth --quiet

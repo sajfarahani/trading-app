@@ -1,0 +1,11 @@
+{
+  "app": "uv run --group infra python app.py",
+  "context": {
+    "github_owner": "sajfarahani",
+    "github_repo": "trading-app",
+    "lambda_asset_path": "../build/lambda",
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true
+  }
+}
