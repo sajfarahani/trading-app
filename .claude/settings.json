@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest*)",
+      "Bash(uv run ruff*)",
+      "Bash(uv run mypy*)",
+      "Bash(cd infra && uv run cdk synth*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(*cdk deploy*)",
+      "Bash(*cdk destroy*)",
+      "Bash(aws *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Bash(cat .env*)",
+      "Bash(*TRADING_MODE=live*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f pyproject.toml ]; then (uv run ruff check src tests infra && uv run mypy src infra && uv run pytest -q) 1>&2 || exit 2; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
